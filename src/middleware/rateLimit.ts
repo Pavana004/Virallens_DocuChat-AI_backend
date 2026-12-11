@@ -1,4 +1,11 @@
-import rateLimit from 'express-rate-limit';
+import type { RequestHandler } from 'express';
+import { createRequire } from 'node:module';
+import type { Options as RateLimitOptions } from 'express-rate-limit';
+
+const require = createRequire(import.meta.url);
+const rateLimit = require('express-rate-limit') as (
+  options?: Partial<RateLimitOptions>,
+) => RequestHandler;
 
 function limiter(opts: { windowMs: number; limit: number; message: string }) {
   return rateLimit({
