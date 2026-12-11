@@ -1,6 +1,11 @@
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import type { PdfPage } from '../types/index.js';
 import { ApiError } from '../utils/apiError.js';
+
+const require = createRequire(import.meta.url);
+const pdfjsPackagePath = dirname(require.resolve('pdfjs-dist/package.json'));
 
 /** True if the buffer starts with the PDF magic bytes ("%PDF-"), allowing a little leading junk. */
 export function hasPdfSignature(buffer: Buffer): boolean {
@@ -30,6 +35,8 @@ export async function extractPdfText(buffer: Buffer): Promise<PdfPage[]> {
     doc = await pdfjs.getDocument({
       data: new Uint8Array(buffer), // copy: pdf.js wants a plain Uint8Array
       useSystemFonts: true,
+      cMapUrl: join(pdfjsPackagePath, 'cmaps') + '/',
+      standardFontDataUrl: join(pdfjsPackagePath, 'standard_fonts') + '/',
       isEvalSupported: false,
       disableFontFace: true,
       verbosity: 0,
