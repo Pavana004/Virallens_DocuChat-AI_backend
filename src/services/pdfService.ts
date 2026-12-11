@@ -1,3 +1,4 @@
+import '@napi-rs/canvas';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PdfPage } from '../types/index.js';
 import { ApiError } from '../utils/apiError.js';
@@ -39,7 +40,11 @@ export async function extractPdfText(buffer: Buffer): Promise<PdfPage[]> {
       throw new ApiError(422, 'PDF_PASSWORD_PROTECTED', 'This PDF is password-protected. Remove the password and upload it again.');
     }
     // eslint-disable-next-line no-console
-    console.error('[pdf] parse failed:', (err as Error)?.message);
+    console.error('[pdf] parse failed:', {
+      name: (err as Error)?.name,
+      message: (err as Error)?.message,
+      stack: (err as Error)?.stack,
+    });
     throw new ApiError(422, 'PDF_PARSE_FAILED', 'This file could not be read as a valid PDF.');
   }
 
