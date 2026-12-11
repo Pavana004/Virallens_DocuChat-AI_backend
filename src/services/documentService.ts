@@ -115,26 +115,10 @@ export async function registerUpload(
   const documentKey = documentKeyFor(fileName);
   const fileHash = createHash("sha256").update(file.buffer).digest("hex");
 
-  // Duplicate upload / double processing guard.
-  {
-    const { data, error } = await supabaseAdmin
-      .from("documents")
-      .select("id, status")
-      .eq("user_id", userId)
-      .eq("file_hash", fileHash)
-      .in("status", ["processing", "ready"])
-      .limit(1);
-    assertDb(error, "duplicate check");
-    if (data && data.length > 0) {
-      throw new ApiError(
-        409,
-        "DUPLICATE_DOCUMENT",
-        data[0]!.status === "processing"
-          ? "This file is already being processed."
-          : "You have already uploaded this exact file.",
-      );
-    }
-  }
+  // An identical upload is idempotent: return the existing document rather than
+  // creating another version or reporting a conflict.
+  const existing = await findActiveUpload(userId, fileHash);
+  if (existing) return toPublic(existing);
 
   // Next version number for this identity.
   let version = 1;
@@ -190,6 +174,15 @@ export async function registerUpload(
     await bucket()
       .remove([storagePath])
       .catch(() => undefined);
+
+    // Two requests can pass the duplicate check together. If the database
+    // unique index wins the race, return the document created by the other
+    // request instead of exposing a 409.
+    if (insertError?.code === "23505") {
+      const racedUpload = await findActiveUpload(userId, fileHash);
+      if (racedUpload) return toPublic(racedUpload);
+    }
+
     assertDb(
       insertError ?? { message: "insert returned no row" },
       "insert document",
@@ -202,6 +195,23 @@ export async function registerUpload(
   // processing before returning the upload result.
   await processDocument(row, file.buffer);
   return toPublic(await getOwnedDocument(userId, id));
+}
+
+async function findActiveUpload(
+  userId: string,
+  fileHash: string,
+): Promise<DocumentRow | null> {
+  const { data, error } = await supabaseAdmin
+    .from("documents")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("file_hash", fileHash)
+    .in("status", ["processing", "ready"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  assertDb(error, "duplicate check");
+  return (data as DocumentRow | null) ?? null;
 }
 
 function userFacingMessage(err: unknown): string {
