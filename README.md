@@ -8,7 +8,7 @@ Set these backend environment variables in the hosting provider:
   `https://docuchatfrontend-sandy.vercel.app/`. Separate multiple origins with commas.
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `GEMINI_API_KEY`: the
   application credentials.
-- Node.js 20: the PDF parser uses a native Linux canvas binary that is bundled
+- Node.js 26: the PDF parser uses a native Linux canvas binary that is bundled
   explicitly for Vercel.
 
 The frontend API base URL must include the `/api` path:
