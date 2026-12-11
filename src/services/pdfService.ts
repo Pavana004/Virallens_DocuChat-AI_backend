@@ -50,6 +50,8 @@ export async function extractPdfText(buffer: Buffer): Promise<PdfPage[]> {
       name: (err as Error)?.name,
       message: (err as Error)?.message,
       stack: (err as Error)?.stack,
+      bytes: buffer.byteLength,
+      header: buffer.subarray(0, 32).toString('latin1'),
     });
     throw new ApiError(422, 'PDF_PARSE_FAILED', 'This file could not be read as a valid PDF.');
   }
