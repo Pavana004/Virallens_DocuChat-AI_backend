@@ -1,17 +1,21 @@
 import cors from 'cors';
 import express from 'express';
-import * as helmetModule from 'helmet';
+import type { RequestHandler } from 'express';
+import { createRequire } from 'node:module';
 import { corsOrigins } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { globalLimiter } from './middleware/rateLimit.js';
 import { router } from './routes/index.js';
+
+const require = createRequire(import.meta.url);
+const helmet = require('helmet') as () => RequestHandler;
 
 export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1); // Render/Vercel proxies: needed for correct client IPs
   app.disable('x-powered-by');
-  app.use(helmetModule.default());
+  app.use(helmet());
   app.use(
     cors({
       origin: (origin, cb) => {
