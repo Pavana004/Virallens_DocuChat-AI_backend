@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express from 'express';
-import helmet from 'helmet';
+import * as helmetModule from 'helmet';
 import { corsOrigins } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { globalLimiter } from './middleware/rateLimit.js';
@@ -11,7 +11,7 @@ export function createApp() {
 
   app.set('trust proxy', 1); // Render/Vercel proxies: needed for correct client IPs
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(helmetModule.default());
   app.use(
     cors({
       origin: (origin, cb) => {
