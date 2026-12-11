@@ -1,4 +1,3 @@
-import '@napi-rs/canvas';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PdfPage } from '../types/index.js';
 import { ApiError } from '../utils/apiError.js';
