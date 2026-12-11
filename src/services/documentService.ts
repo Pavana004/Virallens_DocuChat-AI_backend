@@ -198,10 +198,10 @@ export async function registerUpload(
 
   const row = inserted as DocumentRow;
 
-  // Fire and forget. Errors are recorded on the row, never thrown to the (already answered) request.
-  void processDocument(row, file.buffer);
-
-  return toPublic(row);
+  // Vercel can terminate detached work after the response is sent, so finish
+  // processing before returning the upload result.
+  await processDocument(row, file.buffer);
+  return toPublic(await getOwnedDocument(userId, id));
 }
 
 function userFacingMessage(err: unknown): string {
